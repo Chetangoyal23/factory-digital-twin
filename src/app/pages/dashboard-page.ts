@@ -4,6 +4,7 @@ import { DigitalTwinViewComponent } from "../components/digital-twin-view";
 import { MotorLoadChartComponent } from "../components/motor-load-chart";
 import { AlertsTimelineComponent } from "../components/alerts-timeline";
 import { EnergyOptimizationComponent } from "../components/energy-optimization";
+import { TemperatureChartComponent } from "../components/temperature-chart";
 
 @Component({
   selector: "app-dashboard-page",
@@ -13,7 +14,8 @@ import { EnergyOptimizationComponent } from "../components/energy-optimization";
     DigitalTwinViewComponent,
     MotorLoadChartComponent,
     AlertsTimelineComponent,
-    EnergyOptimizationComponent
+    EnergyOptimizationComponent,
+    TemperatureChartComponent
   ],
   template: `
     <div class="space-y-10">
@@ -54,12 +56,20 @@ import { EnergyOptimizationComponent } from "../components/energy-optimization";
           </div>
         </div>
 
-        <div class="rounded-[22px] overflow-hidden border border-[#1a2740] bg-gradient-to-br from-[#0e1f35] via-[#0a1729] to-[#050c18] shadow-[0_18px_40px_rgba(0,0,0,0.45)] self-start">
-          <div class="p-5 pb-4 bg-gradient-to-b from-[#123253] via-[#0f2945] to-transparent">
-            <app-motor-load-chart></app-motor-load-chart>
+        <div class="space-y-4 self-start">
+          <div class="rounded-[22px] overflow-hidden border border-[#1a2740] bg-gradient-to-br from-[#0e1f35] via-[#0a1729] to-[#050c18] shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+            <div class="p-5 pb-4">
+              <app-temperature-chart></app-temperature-chart>
+            </div>
           </div>
-          <div class="border-t border-[#1f2f4b] px-5 py-4 bg-gradient-to-b from-transparent via-[#0a1729] to-[#050c18]">
-            <app-alerts-timeline></app-alerts-timeline>
+
+          <div class="rounded-[22px] overflow-hidden border border-[#1a2740] bg-gradient-to-br from-[#0e1f35] via-[#0a1729] to-[#050c18] shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+            <div class="p-5 pb-4 bg-gradient-to-b from-[#123253] via-[#0f2945] to-transparent">
+              <app-motor-load-chart></app-motor-load-chart>
+            </div>
+            <div class="border-t border-[#1f2f4b] px-5 py-4 bg-gradient-to-b from-transparent via-[#0a1729] to-[#050c18]">
+              <app-alerts-timeline></app-alerts-timeline>
+            </div>
           </div>
         </div>
       </div>
