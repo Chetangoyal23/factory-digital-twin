@@ -87,17 +87,17 @@ export class AlertsPageComponent {
 
   severityOf(msg: LiveMessage): Severity | undefined {
     const val: any = msg.value;
-    return (msg.meta?.["severity"] as Severity) || val?.severity || undefined;
+    return val?.severity || undefined;
   }
 
   machineOf(msg: LiveMessage): string {
     const val: any = msg.value;
-    return (msg.meta?.["machine"] as string) || val?.machine || "Unknown";
+    return val?.machine || "Unknown";
   }
 
   reasonOf(msg: LiveMessage): string {
     const val: any = msg.value;
-    return (msg.meta?.["reason"] as string) || val?.reason || "Alert";
+    return val?.reason || "Alert";
   }
 }
 
