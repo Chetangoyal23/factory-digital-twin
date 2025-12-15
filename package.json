@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "node server.js",
+    "start": "ng serve",
     "dev": "ng serve",
     "start:all-in-one": "node mqtt-all-in-one.js",
     "build": "ng build",
@@ -55,7 +55,7 @@
     "typescript": "~5.8.2"
   },
   "description": "This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.2.",
-  "main": "mqtt-sample-publisher.js",
+  "main": "server.js",
   "repository": {
     "type": "git",
     "url": "git+https://gitlab.com/Rani00445/factory-digital-twin.git"

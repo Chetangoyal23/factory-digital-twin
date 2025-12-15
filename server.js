@@ -12,12 +12,13 @@ const MQTT_INTERNAL_PORT = 1883;               // Internal MQTT Broker Port
 
 // --- 1. Start MQTT Broker (Aedes) ---
 const mqttServer = net.createServer(aedes.handle);
-mqttServer.listen(MQTT_INTERNAL_PORT, () => {
-    console.log(`[Broker] Internal MQTT broker running on port ${MQTT_INTERNAL_PORT}`);
+mqttServer.listen(MQTT_INTERNAL_PORT, '127.0.0.1', () => {
+    console.log(`[Broker] Internal MQTT broker running on 127.0.0.1:${MQTT_INTERNAL_PORT}`);
 });
 
 // --- 2. Setup Express & HTTP Server ---
 const app = express();
+app.set('trust proxy', 1); // Trust Render's proxy
 const server = http.createServer(app);
 
 // Serve Angular Static Files
