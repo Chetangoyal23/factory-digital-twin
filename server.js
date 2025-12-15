@@ -7,7 +7,7 @@ const { WebSocketServer } = require('ws');
 const mqtt = require('mqtt');
 
 // --- Configuration ---
-const PORT = process.env.PORT || 8080;         // Main HTTP/WS Port (Render exposes this)
+const PORT = process.env.PORT || 8080;         // Web Server Port
 const MQTT_INTERNAL_PORT = 1883;               // Internal MQTT Broker Port
 
 // --- 1. Start MQTT Broker (Aedes) ---
@@ -30,10 +30,12 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
 });
 
-// --- 3. Setup WebSocket Bridge (Attach to same HTTP server) ---
+// --- 3. Setup WebSocket Bridge ---
+// This handles the "Upgrade Required" confusion by correctly attaching to the HTTP server
 const wss = new WebSocketServer({ server });
 
 // Internal MQTT Client for the Bridge
+// Note: We connect LOCALLY to our own Aedes broker
 const bridgeClient = mqtt.connect(`mqtt://localhost:${MQTT_INTERNAL_PORT}`);
 
 bridgeClient.on('connect', () => {
@@ -60,6 +62,7 @@ bridgeClient.on('message', (topic, payload) => {
         if (Number.isNaN(value)) value = msgStr;
     }
 
+    // Re-wrap message for frontend consumption
     const broadcastMsg = JSON.stringify({ topic, value, ts: Date.now() });
 
     wss.clients.forEach((client) => {
@@ -69,17 +72,13 @@ bridgeClient.on('message', (topic, payload) => {
     });
 });
 
-wss.on('connection', (ws) => {
-    console.log('[Bridge] New WebSocket client connected');
-});
-
-// --- 4. Start Sample Publisher (Internal) ---
+// --- 4. Start Internal Publisher (The Data Generator) ---
 function startPublisher() {
-    console.log('[Publisher] Starting internal publisher loop...');
+    console.log('[Publisher] Starting internal data generator...');
     const pubClient = mqtt.connect(`mqtt://localhost:${MQTT_INTERNAL_PORT}`);
 
     pubClient.on('connect', () => {
-        console.log('[Publisher] Connected');
+        console.log('[Publisher] Connected to internal broker');
         setInterval(() => {
             // Telemetry
             pubClient.publish("factory/machine1/temperature", (72 + Math.random() * 4).toFixed(1));
@@ -87,20 +86,19 @@ function startPublisher() {
             pubClient.publish("factory/machine1/energy", String(Math.round(300 + Math.random() * 40)));
             pubClient.publish("factory/environment/humidity", (40 + Math.random() * 10).toFixed(1));
 
-            // Status (Randomized)
+            // Status
             const statuses = ["Nominal", "Nominal", "Nominal", "Attention", "Critical"];
             const status = statuses[Math.floor(Math.random() * statuses.length)];
             pubClient.publish("factory/machine1/status", status);
 
-        }, 2000); // Every 2 seconds
+        }, 2000);
     });
 }
 
-// --- Start Everything ---
+// --- Start Server ---
 server.listen(PORT, () => {
     console.log(`[Server] Web Server running on port ${PORT}`);
-    console.log(`[Server] Serving static files from: ${distPath}`);
 
-    // Initialize Publisher after a short delay to ensure broker is ready
-    setTimeout(startPublisher, 1000);
+    // Start the simulated data stream
+    setTimeout(startPublisher, 2000);
 });

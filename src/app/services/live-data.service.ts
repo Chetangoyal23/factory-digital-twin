@@ -1,6 +1,5 @@
 import { Injectable, NgZone } from "@angular/core";
 import { BehaviorSubject, Observable, Subject, filter, map, scan, shareReplay, startWith } from "rxjs";
-import mqtt from "mqtt";
 
 export interface LiveMessage {
   topic: string;
@@ -10,80 +9,75 @@ export interface LiveMessage {
 
 @Injectable({ providedIn: "root" })
 export class LiveDataService {
-  private client: mqtt.MqttClient | null = null;
-  private status$ = new BehaviorSubject<"connected" | "disconnected">("disconnected");
+  private status$ = new BehaviorSubject<"connected" | "disconnected">("connected"); // Always 'connected' in demo mode
   private messageSubject = new Subject<LiveMessage>();
 
   public messages$ = this.messageSubject.asObservable();
   public connectionStatus$ = this.status$.asObservable();
 
-  private readonly BROKER_URL = "wss://broker.hivemq.com:8000/mqtt";
-  private readonly TOPIC_PREFIX = "rani00445/factory";
-
   constructor(private zone: NgZone) {
-    if (typeof window !== "undefined") {
-      this.connect();
-    }
+    // Start Client-Side Simulation (Demo Mode)
+    this.startSimulation();
   }
 
-  private connect() {
-    console.log("Connecting to Public MQTT Broker:", this.BROKER_URL);
+  /**
+   * Generates fake factory data directly in the browser.
+   * This allows the app to be hosted anywhere (Vercel/Netlify) without a backend server.
+   */
+  private startSimulation() {
+    console.log("[LiveData] Starting client-side simulation...");
 
-    this.client = mqtt.connect(this.BROKER_URL, {
-      clientId: 'webapp-' + Math.random().toString(16).substr(2, 8),
-      keepalive: 60,
-      protocolId: 'MQTT',
-      protocolVersion: 4,
-      clean: true,
-      reconnectPeriod: 1000,
-      connectTimeout: 30 * 1000,
-    });
+    // 1. High Frequency Telemetry (2s)
+    setInterval(() => {
+      this.emit("factory/machine1/temperature", (72 + Math.random() * 4).toFixed(1));
+      this.emit("factory/machine1/vibration", (2.5 + Math.random()).toFixed(2));
+      this.emit("factory/machine1/energy", Math.round(300 + Math.random() * 40));
+      this.emit("factory/environment/humidity", (40 + Math.random() * 10).toFixed(1));
 
-    this.client.on("connect", () => {
-      console.log("MQTT Connected!");
-      this.zone.run(() => this.status$.next("connected"));
+      // Status Logic
+      const rand = Math.random();
+      let status = "Nominal";
+      if (rand > 0.9) status = "Critical";
+      else if (rand > 0.7) status = "Attention";
 
-      // Subscribe to all factory topics
-      this.client?.subscribe(`${this.TOPIC_PREFIX}/#`, (err) => {
-        if (err) console.error("Subscribe error:", err);
+      this.emit("factory/machine1/status", status);
+    }, 2000);
+
+    // 2. Low Frequency Alerts (7s)
+    setInterval(() => {
+      const severities = ["Critical", "Medium", "Low"];
+      const severity = severities[Math.floor(Math.random() * severities.length)];
+      const alert = {
+        severity,
+        machine: "Motor M-08",
+        reason: "Threshold exceeded",
+        value: +(2 + Math.random() * 4).toFixed(2)
+      };
+      this.emit("factory/alerts", alert);
+    }, 7000);
+  }
+
+  private emit(topic: string, rawValue: any) {
+    const value = this.parseValue(rawValue);
+    this.zone.run(() => {
+      this.messageSubject.next({
+        topic,
+        value,
+        ts: Date.now()
       });
     });
+  }
 
-    this.client.on("error", (err) => {
-      console.error("MQTT Error:", err);
-      this.zone.run(() => this.status$.next("disconnected"));
-    });
-
-    this.client.on("offline", () => {
-      this.zone.run(() => this.status$.next("disconnected"));
-    });
-
-    this.client.on("message", (topic, payload) => {
-      const msgStr = payload.toString();
-      let value: any;
+  private parseValue(val: any): any {
+    if (typeof val === "string") {
       try {
-        value = JSON.parse(msgStr);
+        return JSON.parse(val);
       } catch {
-        value = Number(msgStr);
-        if (Number.isNaN(value)) value = msgStr;
+        const num = Number(val);
+        return Number.isNaN(num) ? val : num;
       }
-
-      // Remove prefix for internal consumption if desired, or keep as is.
-      // We keep strictly matching topic paths for simplicity.
-      // Convert 'rani00445/factory/machine1/temp' -> 'factory/machine1/temp' ? 
-      // Actually, let's standardise on the full topic or strip the user prefix.
-      // For compatibility with existing components, we strip the prefix 'rani00445/' 
-      // so components listening for 'factory/...' still work.
-      const internalTopic = topic.replace('rani00445/', '');
-
-      this.zone.run(() => {
-        this.messageSubject.next({
-          topic: internalTopic,
-          value,
-          ts: Date.now()
-        });
-      });
-    });
+    }
+    return val;
   }
 
   latestFor(topic: string): Observable<LiveMessage | null> {
@@ -91,6 +85,18 @@ export class LiveDataService {
       filter((msg) => msg.topic === topic),
       startWith(null),
       shareReplay(1)
+    );
+  }
+
+  latestNumeric(topics: string[]): Observable<Record<string, number | null>> {
+    const streams = topics.map((t) =>
+      this.latestFor(t).pipe(map((msg) => (typeof msg?.value === "number" ? (msg?.value as number) : null)))
+    );
+    // Use combineLatest but we need initial values to prevent waiting for all
+    return this.messages$.pipe(
+      filter(msg => topics.includes(msg.topic)),
+      scan((acc, msg) => ({ ...acc, [msg.topic]: typeof msg.value === 'number' ? msg.value : null }), {} as Record<string, number | null>),
+      startWith({})
     );
   }
 }
