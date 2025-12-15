@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --host 0.0.0.0 --disable-host-check",
     "dev": "ng serve",
     "start:all-in-one": "node mqtt-all-in-one.js",
     "build": "ng build",
