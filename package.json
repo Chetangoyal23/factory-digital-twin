@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "node server.js",
+    "dev": "ng serve",
+    "start:all-in-one": "node mqtt-all-in-one.js",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
@@ -27,6 +29,7 @@
     "@angular/platform-browser": "^20.1.0",
     "@angular/router": "^20.1.0",
     "aedes": "^0.51.3",
+    "express": "^5.2.1",
     "mqtt": "^5.14.1",
     "net": "^1.0.2",
     "postcss": "^8.5.6",

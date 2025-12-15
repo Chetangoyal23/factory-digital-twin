@@ -7,11 +7,21 @@ import { Component, signal } from "@angular/core";
   imports: [CommonModule],
   template: `
     <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-3xl font-bold text-white tracking-tight">System Settings</h2>
+        <button
+          (click)="save()"
+          class="px-5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold rounded-lg shadow-lg shadow-cyan-500/20 transition-all active:scale-95"
+        >
+          Save Changes
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="card-dark rounded-2xl border border-[#1f2f4b] bg-gradient-to-br from-[#0f1e33] to-[#0b1424] p-5 shadow-[0_12px_28px_rgba(0,0,0,0.32)]">
           <h3 class="text-lg font-semibold text-white mb-3">User Profile</h3>
           <div class="space-y-2 text-sm text-gray-200">
-            <div class="p-3 rounded-lg border border-[#1f2f4b] bg-white/5">Name: <span class="text-white font-semibold">Operator</span></div>
+            <div class="p-3 rounded-lg border border-[#1f2f4b] bg-white/5">Name: <span class="text-white font-semibold">Eva Rostova</span></div>
             <div class="p-3 rounded-lg border border-[#1f2f4b] bg-white/5">Role: <span class="text-white font-semibold">Admin</span></div>
           </div>
         </div>
@@ -36,17 +46,17 @@ import { Component, signal } from "@angular/core";
       <div class="card-dark rounded-2xl border border-[#2a1a10] bg-gradient-to-br from-[#2f210d] to-[#1a0f07] p-5 shadow-[0_14px_32px_rgba(0,0,0,0.35)]">
         <h3 class="text-lg font-semibold text-white mb-3">Notification Preferences</h3>
         <div class="space-y-2 text-sm text-gray-200">
-          <label class="flex items-center justify-between">
-            <span>Email</span>
-            <input type="checkbox" [checked]="email()" (change)="email.set($event.target.checked)" class="accent-cyan-400" />
+          <label class="flex items-center justify-between p-2 rounded hover:bg-white/5 cursor-pointer">
+            <span>Email Alerts</span>
+            <input type="checkbox" [checked]="email()" (change)="email.set($any($event.target).checked)" class="accent-cyan-400 w-4 h-4" />
           </label>
-          <label class="flex items-center justify-between">
-            <span>SMS</span>
-            <input type="checkbox" [checked]="sms()" (change)="sms.set($event.target.checked)" class="accent-cyan-400" />
+          <label class="flex items-center justify-between p-2 rounded hover:bg-white/5 cursor-pointer">
+            <span>SMS Notifications</span>
+            <input type="checkbox" [checked]="sms()" (change)="sms.set($any($event.target).checked)" class="accent-cyan-400 w-4 h-4" />
           </label>
-          <label class="flex items-center justify-between">
-            <span>App</span>
-            <input type="checkbox" [checked]="app()" (change)="app.set($event.target.checked)" class="accent-cyan-400" />
+          <label class="flex items-center justify-between p-2 rounded hover:bg-white/5 cursor-pointer">
+            <span>Mobile App Push</span>
+            <input type="checkbox" [checked]="app()" (change)="app.set($any($event.target).checked)" class="accent-cyan-400 w-4 h-4" />
           </label>
         </div>
       </div>
@@ -61,4 +71,8 @@ export class SettingsPageComponent {
   email = signal(true);
   sms = signal(false);
   app = signal(true);
+
+  save() {
+    alert('Settings saved successfully!');
+  }
 }

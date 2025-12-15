@@ -1,6 +1,7 @@
 ﻿import { CommonModule } from "@angular/common";
 import { Component } from "@angular/core";
-import { Observable, interval, map, startWith } from "rxjs";
+import { Observable, combineLatest, interval, map, startWith } from "rxjs";
+import { LiveDataService } from "../services/live-data.service";
 
 type TwinStatus = "Nominal" | "Attention" | "Critical";
 
@@ -40,7 +41,7 @@ interface SensorSnapshot {
           <div class="absolute inset-0 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.02)_0,rgba(255,255,255,0.02)_2px,transparent_2px,transparent_12px)]"></div>
 
           <div class="relative z-10 w-full h-full perspective">
-            <div class="twin-stage" [class.spin]="spinning">
+            <div class="twin-stage" [class.spin]="spinning && sensor.status !== 'Critical'">
               <div class="slice slice-a"></div>
               <div class="slice slice-b"></div>
               <div class="slice slice-c"></div>
@@ -162,17 +163,46 @@ interface SensorSnapshot {
 })
 export class DigitalTwinViewComponent {
   spinning = true;
+  sensor$: Observable<SensorSnapshot>;
 
-  sensor$: Observable<SensorSnapshot> = interval(2600).pipe(
-    startWith(0),
-    map(() => {
-      const vibration = +(4.8 + Math.random() * 1.0).toFixed(1);
-      const temperature = +(72 + Math.random() * 4).toFixed(1);
-      const load = Math.round(78 + Math.random() * 10);
-      const status: TwinStatus = vibration > 5.5 || temperature > 75 ? "Attention" : "Nominal";
-      return { vibration, temperature, load, status };
-    })
-  );
+  constructor(private liveData: LiveDataService) {
+    this.sensor$ = combineLatest([
+      this.liveData.latestFor("factory/machine1/vibration").pipe(map(m => (m?.value as number) ?? 0)),
+      this.liveData.latestFor("factory/machine1/temperature").pipe(map(m => (m?.value as number) ?? 0)),
+      this.liveData.latestFor("factory/machine1/energy").pipe(map(m => (m?.value as number) ?? 0)),
+      this.liveData.latestFor("factory/machine1/status").pipe(map(m => (m?.value as string) ?? "Nominal"))
+    ]).pipe(
+      map(([vibration, temperature, energy, statusRaw]) => {
+        // If data is missing (0/0/0), show defaults or keep 0
+        // We can fallback to the mock defaults if 0 to avoid ugly UI on initial load
+        const v = vibration || 0;
+        const t = temperature || 0;
+        const l = energy || 0;
+
+        // Normalize or format
+        // Note: User's mock had vibration ~4.8-6.0, Temp ~72-76, Load ~78-90
+        // We assume incoming data is already in correct units.
+        // If not, we might need scaling. But for now, direct mapping.
+
+        // Determine status from string or derive if "Nominal"/"Attention" not provided directly
+        // If statusRaw is a string like "running" or "stopped", map to TwinStatus
+        let validStatus: TwinStatus = "Nominal";
+        if (['Attention', 'Critical', 'Nominal'].includes(statusRaw)) {
+          validStatus = statusRaw as TwinStatus;
+        } else {
+          // Fallback logic if status is random string or missing
+          if (v > 5.5 || t > 75) validStatus = "Attention";
+        }
+
+        return {
+          vibration: v,
+          temperature: t,
+          load: l,
+          status: validStatus
+        };
+      })
+    );
+  }
 
   toggleSpin() {
     this.spinning = !this.spinning;

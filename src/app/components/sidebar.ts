@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -78,7 +79,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <!-- Bottom Navigation -->
       <div class="px-4 py-4 border-t border-dark-700 space-y-2">
         <a
-          href="#support"
+          routerLink="/support"
           class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-cyan-400 transition-all duration-200"
         >
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -87,18 +88,24 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
           <span class="text-sm">Support</span>
         </a>
 
-        <a
-          href="#logout"
-          class="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-red-400 transition-all duration-200"
+        <button
+          (click)="logout()"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-red-400 transition-all duration-200 text-left"
         >
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd" />
           </svg>
           <span class="text-sm">Logout</span>
-        </a>
+        </button>
       </div>
     </aside>
   `,
   styles: []
 })
-export class SidebarComponent {}
+export class SidebarComponent {
+  constructor(private auth: AuthService) { }
+
+  logout() {
+    this.auth.logout();
+  }
+}

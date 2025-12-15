@@ -1,8 +1,5 @@
-// Sample MQTT publisher to simulate factory telemetry
-// Run: node mqtt-sample-publisher.js (after `npm install mqtt`)
-
 const mqtt = require("mqtt");
-const url = process.env.MQTT_URL || "mqtt://localhost:1883";
+const url = "mqtt://localhost:1883";
 const client = mqtt.connect(url);
 
 client.on("connect", () => {
@@ -19,7 +16,9 @@ function publishTelemetry() {
   send("factory/machine1/temperature", +(72 + Math.random() * 4).toFixed(1));
   send("factory/machine1/vibration", +(2.5 + Math.random()).toFixed(2));
   send("factory/machine1/energy", Math.round(300 + Math.random() * 40));
-  send("factory/machine1/status", "nominal");
+  const statuses = ["Nominal", "Nominal", "Nominal", "Attention", "Critical"];
+  const status = statuses[Math.floor(Math.random() * statuses.length)];
+  send("factory/machine1/status", status);
   send("factory/environment/humidity", +(40 + Math.random() * 10).toFixed(1));
 }
 

@@ -11,7 +11,17 @@ export interface LiveMessage {
 
 @Injectable({ providedIn: "root" })
 export class LiveDataService {
-  private url = "ws://localhost:8081";
+  private get url(): string {
+    if (typeof window === "undefined") return "ws://localhost:8081";
+    const loc = window.location;
+    if (loc.hostname === "localhost" || loc.hostname === "127.0.0.1") {
+      return "ws://localhost:8081";
+    }
+    // Production: Assumes the WebSocket bridge is served from the same origin (or behind the same load balancer)
+    // Render typically handles SSL termination, so we use wss:// if we are on https://
+    const protocol = loc.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${loc.host}`;
+  }
   private socket$: WebSocketSubject<any> | null = null;
   private status$ = new BehaviorSubject<"connected" | "disconnected">("disconnected");
 

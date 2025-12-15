@@ -1,12 +1,8 @@
-// MQTT -> WebSocket bridge for Factory Digital Twin
-// Run: npm install mqtt ws
-// Then: node mqtt-ws-bridge.js
-
 const mqtt = require("mqtt");
 const { WebSocketServer } = require("ws");
 
 const MQTT_URL = process.env.MQTT_URL || "mqtt://localhost:1883";
-const WS_PORT = process.env.WS_PORT || 8081;
+const WS_PORT = process.env.PORT || process.env.WS_PORT || 8081;
 const TOPICS = [
   "factory/machine1/temperature",
   "factory/machine1/vibration",

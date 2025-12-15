@@ -11,7 +11,7 @@ import { TemperatureChartComponent } from "../components/temperature-chart";
   standalone: true,
   imports: [
     MetricCardComponent,
-    DigitalTwinViewComponent,
+    DigitalTwinViewComponent, // Standalone 3D View
     MotorLoadChartComponent,
     AlertsTimelineComponent,
     EnergyOptimizationComponent,
@@ -76,4 +76,4 @@ import { TemperatureChartComponent } from "../components/temperature-chart";
     </div>
   `
 })
-export class DashboardPageComponent {}
+export class DashboardPageComponent { }

@@ -3,10 +3,7 @@ import { Component } from "@angular/core";
 import { combineLatest, interval, map, scan, startWith } from "rxjs";
 import { LiveDataService } from "../services/live-data.service";
 
-interface ChartPoint {
-  x: number;
-  y: number;
-}
+
 
 @Component({
   selector: "app-analytics-page",
@@ -62,24 +59,33 @@ interface ChartPoint {
           </div>
           <div class="rounded-xl border border-[#1f2f4b] bg-[#0b1527] p-4">
             <svg viewBox="0 0 420 220" class="w-full h-64 md:h-56">
+              <defs>
+                <linearGradient id="gradTemp" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#a77bff" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#a77bff" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="gradVibe" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1bd2e8" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#1bd2e8" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+
               <g stroke="#1f304a" stroke-width="1">
                 <line *ngFor="let x of gridX" [attr.x1]="x" y1="30" [attr.x2]="x" y2="190" />
                 <line *ngFor="let y of gridY" x1="40" [attr.y1]="y" x2="400" [attr.y2]="y" />
               </g>
-              <polyline
-                [attr.points]="(tempPoints$ | async) ?? ''"
-                fill="none"
-                stroke="#a77bff"
-                stroke-width="2.4"
-                stroke-linejoin="round"
-              />
-              <polyline
-                [attr.points]="(vibePoints$ | async) ?? ''"
-                fill="none"
-                stroke="#1bd2e8"
-                stroke-width="2.4"
-                stroke-linejoin="round"
-              />
+
+              <!-- Vibration Graph -->
+              <ng-container *ngIf="vibePoints$ | async as vibe">
+                <path [attr.d]="vibe.fill" fill="url(#gradVibe)" stroke="none" />
+                <path [attr.d]="vibe.stroke" fill="none" stroke="#1bd2e8" stroke-width="2" stroke-linejoin="round" />
+              </ng-container>
+
+              <!-- Temperature Graph -->
+              <ng-container *ngIf="tempPoints$ | async as temp">
+                <path [attr.d]="temp.fill" fill="url(#gradTemp)" stroke="none" />
+                <path [attr.d]="temp.stroke" fill="none" stroke="#a77bff" stroke-width="2" stroke-linejoin="round" />
+              </ng-container>
             </svg>
             <div class="grid grid-cols-2 gap-3 mt-3 text-xs text-gray-300">
               <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#a77bff]"></span>Temperature</div>
@@ -127,8 +133,9 @@ export class AnalyticsPageComponent {
     this.energy$ = this.live.latestFor("factory/machine1/energy").pipe(map((m) => m?.value ?? 320));
 
     // Map realistic ranges to fill the chart.
-    this.tempPoints$ = this.pointsFor("factory/machine1/temperature", 70, 80);
-    this.vibePoints$ = this.pointsFor("factory/machine1/vibration", 2, 6);
+    // We maintain a history of 30 points for a smooth sliding window
+    this.tempPoints$ = this.pathDataFor("factory/machine1/temperature", 70, 80);
+    this.vibePoints$ = this.pathDataFor("factory/machine1/vibration", 2, 6);
 
     this.avgLoad$ = this.live.latestFor("factory/machine1/energy").pipe(
       map((m) => Math.round(((m?.value as number) ?? 0) / 10))
@@ -143,23 +150,60 @@ export class AnalyticsPageComponent {
     this.filter = f;
   }
 
-  private pointsFor(topic: string, min = 0, max = 100) {
+  // Generates { stroke: string, fill: string } for path d attributes
+  private pathDataFor(topic: string, min = 0, max = 100) {
     const yMin = 30;
     const yMax = 190;
-    return this.live.latestFor(topic).pipe(
-      scan<any, ChartPoint[]>((acc: ChartPoint[], msg: any) => {
-        if (msg?.value == null) return acc;
-        const val = Number(msg.value);
-        const clamped = Math.max(min, Math.min(max, val));
-        const norm = (clamped - min) / (max - min || 1);
-        const y = yMin + (yMax - yMin) * (1 - norm); // invert so higher values go up
+    const width = 420; // SVG viewBox width
+    const pointsCount = 40; // Number of points to keep
+    const stepX = width / (pointsCount - 1);
 
-        const nextX = acc.length ? acc[acc.length - 1].x + 12 : 40;
-        const next: ChartPoint = { x: nextX % 400, y };
-        const arr = [...acc, next].slice(-50);
-        return arr;
-      }, []),
-      map((arr) => arr.map((p) => `${p.x},${p.y}`).join(" "))
+    return this.live.latestFor(topic).pipe(
+      scan<any, number[]>((acc, msg) => {
+        const val = Number(msg?.value ?? min);
+        // Keep last N points
+        const next = [...acc, val];
+        // If we haven't filled the window yet, just keep growing
+        if (next.length <= pointsCount) return next;
+        // Otherwise, slide window
+        return next.slice(-pointsCount);
+      }, []), // Start empty to avoid "flatline of zeros"
+      map((values) => {
+        // Map values to coordinates
+        const points = values.map((v, i) => {
+          const clamped = Math.max(min, Math.min(max, v));
+          const norm = (clamped - min) / (max - min || 1);
+          const y = yMin + (yMax - yMin) * (1 - norm);
+          return [i * stepX, y];
+        });
+
+        return {
+          stroke: this.svgPath(points, false),
+          fill: this.svgPath(points, true, yMax) // Close path for fill
+        };
+      })
     );
+  }
+
+  private svgPath(points: number[][], closeParams: boolean, height: number = 0): string {
+    if (!points.length) return "";
+
+    // Start
+    let d = `M ${points[0][0]},${points[0][1]}`;
+
+    // Simple Line join
+    for (let i = 1; i < points.length; i++) {
+      d += ` L ${points[i][0]},${points[i][1]}`;
+    }
+
+    if (closeParams) {
+      // Close the path down to the bottom for gradient fill
+      const lastX = points[points.length - 1][0];
+      const firstX = points[0][0];
+      // Draw down to baseline at last X, then across to first X at baseline, then close
+      d += ` V ${height} H ${firstX} Z`;
+    }
+
+    return d;
   }
 }
